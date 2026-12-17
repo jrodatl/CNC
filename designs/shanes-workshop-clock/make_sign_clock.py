@@ -122,16 +122,19 @@ def laser_cutter():
     plate_front = Polygon([(-3.2, -3.0), (2.4, -3.0), (2.4, -3.35), (-3.2, -3.35)])
     plate_side = Polygon([(2.4, -3.0), (3.2, -2.2), (3.2, -2.55), (2.4, -3.35)])
     sparks = []
-    for ang, ln in ((100, 0.9), (122, 1.05), (145, 0.85), (165, 0.6), (78, 0.85), (55, 1.05), (33, 0.85), (15, 0.6)):
+    for ang, ln in ((100, 1.35), (122, 1.7), (145, 1.4), (165, 1.0), (78, 1.35), (55, 1.7), (33, 1.4), (15, 1.0)):
         a = math.radians(ang)
         s0 = (hit[0] + 0.3 * math.cos(a), hit[1] + 0.3 * math.sin(a))
         s1 = (hit[0] + (0.3 + ln) * math.cos(a), hit[1] + (0.3 + ln) * math.sin(a))
-        px, py = -math.sin(a) * 0.055, math.cos(a) * 0.055                    # tapered spark streak
+        px, py = -math.sin(a) * 0.1, math.cos(a) * 0.1                    # tapered spark streak
         sparks.append(Polygon([(s0[0] + px, s0[1] + py), (s1[0], s1[1]), (s0[0] - px, s0[1] - py)]))
-    for ang, d in ((112, 1.55), (68, 1.55), (135, 1.3), (45, 1.3)):           # flying sparks (dots)
-        sparks.append(Point(polar(d, ang)[0] + hit[0], polar(d, ang)[1] + hit[1]).buffer(0.06, 16))
+    for ang, d in ((112, 2.0), (68, 2.0), (135, 2.25), (45, 2.25), (158, 1.6), (22, 1.6)):           # flying sparks (dots)
+        sparks.append(Point(polar(d, ang)[0] + hit[0], polar(d, ang)[1] + hit[1]).buffer(0.1, 16))
     # sparks must not run into the beam/nozzle
-    sparks = unary_union(sparks).difference(LineString([(0, -0.4), (0, -2.2)]).buffer(0.25))
+    sparks = unary_union(sparks).difference(unary_union([LineString([(0, -0.4), (0, -2.2)]).buffer(0.25),
+                                                          nozzle.buffer(0.18), head.buffer(0.18)]))
+    # drop any tiny leftover slivers that would be too small to carve
+    sparks = unary_union([g for g in getattr(sparks, 'geoms', [sparks]) if g.area > 0.02])
     scene = unary_union([rail, carriage, head, nozzle, beam, glow, plate_top, plate_front, plate_side, sparks])
     kerf = LineString([(-2.2, -2.75), (-1.6, -2.5), (-1.0, -2.75), (-0.45, -2.5), hit])
     details = unary_union([
