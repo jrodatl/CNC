@@ -56,7 +56,7 @@ def glyph(text, height):
     return affinity.translate(g, -(ext.x0 + ext.width / 2) * s, -(ref.y0 + ref.height / 2) * s)
 
 
-def arc_text(text, radius, height, top=True, gap=0.10):
+def arc_text(text, radius, height, top=True, gap=0.32):
     """Lay text along an arc. Top text reads clockwise, bottom text reads upright."""
     parts, widths = [], []
     for ch in text:
