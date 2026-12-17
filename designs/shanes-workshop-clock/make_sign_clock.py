@@ -103,38 +103,49 @@ def saw_blade():
     return blade.buffer(0.13, 32).buffer(-0.13, 32)
 
 
-def hand_plane():
-    """Side view of a classic bench hand plane, centred so the clock shaft goes through its body."""
-    body = Polygon([(-3.15, -0.75), (3.15, -0.75), (3.15, -0.3), (2.85, 0.15),
-                    (-2.85, 0.15), (-3.15, -0.3)])
-    # rear handle (tote), leaning back, with a finger opening
-    tote_out = Polygon([(-2.8, 0.15), (-1.45, 0.15), (-1.5, 0.5), (-1.75, 1.1), (-2.0, 1.75),
-                        (-1.9, 2.0), (-2.15, 2.2), (-2.6, 2.15), (-2.8, 1.85), (-2.85, 0.6)])
-    tote_hole = Polygon([(-2.4, 0.45), (-1.8, 0.45), (-1.95, 1.0), (-2.2, 1.5), (-2.45, 1.3)])
-    tote = tote_out.difference(tote_hole)
-    # front knob (mushroom)
-    knob = unary_union([
-        Polygon([(1.85, 0.15), (2.35, 0.15), (2.3, 0.45), (1.9, 0.45)]),
-        Point(2.1, 0.72).buffer(0.34, 48),
+def laser_cutter():
+    """Laser cutting scene: gantry rail, laser head, beam, metal plate with a cut line, sparks.
+    The clock shaft hole (0, 0) goes through the solid laser head body."""
+    rail = unary_union([
+        Polygon([(-3.3, 1.85), (3.3, 1.85), (3.3, 2.2), (-3.3, 2.2)]),
+        Polygon([(-3.55, 1.7), (-3.2, 1.7), (-3.2, 2.35), (-3.55, 2.35)]),      # rail end blocks
+        Polygon([(3.2, 1.7), (3.55, 1.7), (3.55, 2.35), (3.2, 2.35)]),
     ])
-    # blade + lever cap, angled at 45 degrees, with the depth wheel behind it
-    iron = Polygon([(-0.35, 0.15), (0.35, 0.15), (1.35, 1.55), (0.85, 1.75), (0.6, 1.55)])
-    lever_screw = Point(0.55, 0.95).buffer(0.12, 24)
-    wheel = Point(-0.7, 0.55).buffer(0.32, 48)
-    wheel_stem = Polygon([(-0.75, 0.15), (-0.62, 0.15), (-0.62, 0.3), (-0.75, 0.3)])
-    plane = unary_union([body, tote, knob, iron, wheel, wheel_stem])
-    # thin detail cuts so the parts read clearly
+    carriage = Polygon([(-0.85, 1.55), (0.85, 1.55), (0.85, 1.9), (-0.85, 1.9)])
+    head = Polygon([(-1.1, -0.5), (1.1, -0.5), (1.1, 1.6), (-1.1, 1.6)]).buffer(0.12, 16).buffer(-0.12, 16)
+    nozzle = Polygon([(-0.65, -0.45), (0.65, -0.45), (0.2, -1.25), (0.1, -1.5), (-0.1, -1.5), (-0.2, -1.25)])
+    hit = (0.0, -2.55)                                                        # where the beam hits the plate
+    beam = LineString([(0, -1.45), hit]).buffer(0.06, 8)
+    glow = Point(hit).buffer(0.16, 32)
+    # plate drawn in perspective: top face, front edge and right edge
+    plate_top = Polygon([(-3.2, -3.0), (2.4, -3.0), (3.2, -2.2), (-2.4, -2.2)])
+    plate_front = Polygon([(-3.2, -3.0), (2.4, -3.0), (2.4, -3.35), (-3.2, -3.35)])
+    plate_side = Polygon([(2.4, -3.0), (3.2, -2.2), (3.2, -2.55), (2.4, -3.35)])
+    sparks = []
+    for ang, ln in ((100, 0.9), (122, 1.05), (145, 0.85), (165, 0.6), (78, 0.85), (55, 1.05), (33, 0.85), (15, 0.6)):
+        a = math.radians(ang)
+        s0 = (hit[0] + 0.3 * math.cos(a), hit[1] + 0.3 * math.sin(a))
+        s1 = (hit[0] + (0.3 + ln) * math.cos(a), hit[1] + (0.3 + ln) * math.sin(a))
+        px, py = -math.sin(a) * 0.055, math.cos(a) * 0.055                    # tapered spark streak
+        sparks.append(Polygon([(s0[0] + px, s0[1] + py), (s1[0], s1[1]), (s0[0] - px, s0[1] - py)]))
+    for ang, d in ((112, 1.55), (68, 1.55), (135, 1.3), (45, 1.3)):           # flying sparks (dots)
+        sparks.append(Point(polar(d, ang)[0] + hit[0], polar(d, ang)[1] + hit[1]).buffer(0.06, 16))
+    # sparks must not run into the beam/nozzle
+    sparks = unary_union(sparks).difference(LineString([(0, -0.4), (0, -2.2)]).buffer(0.25))
+    scene = unary_union([rail, carriage, head, nozzle, beam, glow, plate_top, plate_front, plate_side, sparks])
+    kerf = LineString([(-2.2, -2.75), (-1.6, -2.5), (-1.0, -2.75), (-0.45, -2.5), hit])
     details = unary_union([
-        LineString([(-2.85, 0.15), (2.85, 0.15)]).buffer(0.035),          # body / parts line
-        LineString([(-3.0, -0.62), (3.0, -0.62)]).buffer(0.03),             # sole line
-        LineString([(-0.35, 0.15), (0.6, 1.55)]).buffer(0.03),            # blade edge
-        lever_screw.exterior.buffer(0.03),
-        Point(-0.7, 0.55).buffer(0.17, 32).exterior.buffer(0.03),         # wheel hub
+        kerf.buffer(0.05, 8),                                                 # the cut already made
+        Point(hit).buffer(0.16, 32).exterior.buffer(0.04),                   # glow ring
+        LineString([(-3.2, -3.0), (2.4, -3.0), (3.2, -2.2)]).buffer(0.03),   # plate edges
+        LineString([(-0.85, 1.55), (0.85, 1.55)]).buffer(0.035),             # head / carriage
+        LineString([(-0.85, 1.85), (0.85, 1.85)]).buffer(0.035),             # carriage / rail
+        LineString([(-3.2, 1.85), (-3.2, 2.2)]).buffer(0.03),
+        LineString([(3.2, 1.85), (3.2, 2.2)]).buffer(0.03),
+        LineString([(-1.1, -0.45), (1.1, -0.45)]).buffer(0.035),             # head / nozzle
+        *[LineString([(-0.7, y), (0.7, y)]).buffer(0.035) for y in (0.75, 1.0, 1.25)],  # cooling vents
     ])
-    plane = plane.difference(details)
-    # keep the shaft hole inside solid body: body centre is (0, -0.3) -> shift up
-    plane = affinity.translate(plane, 0, 0.3)
-    return affinity.scale(plane, 1.2, 1.2, origin=(0, 0))
+    return scene.difference(details)
 
 
 def to_rings(geom):
@@ -158,12 +169,12 @@ slots = unary_union([
     unary_union([LineString([polar(SLOT_INNER_R, a), polar(SLOT_OUTER_R, a)]).buffer(0.045, 16),
                  Point(polar(SLOT_INNER_R, a)).buffer(0.11, 32)])
     for a in (45, 135, 225, 315)])
-plane = hand_plane()
+plane = laser_cutter()
 
 layers = {  # name: (geometry, DXF colour, SVG colour)
     "1_VCARVE_LETTERING": (lettering, 1, "#c0392b"),
     "2_VCARVE_NUMBERS": (numbers, 6, "#8e44ad"),
-    "3_VCARVE_PLANE": (plane, 30, "#d35400"),
+    "3_VCARVE_LASER": (plane, 30, "#d35400"),
     "4_VCARVE_BLADE_SLOTS": (slots, 4, "#16a085"),
     "5_RING_GROOVE": (Point(0, 0).buffer(RING_R, 360).exterior, 5, "#2471a3"),
     "6_CENTER_HOLE": (Point(0, 0).buffer(CENTER_HOLE_D / 2, 72), 3, "#1e8449"),
@@ -181,11 +192,12 @@ shifted = {name: [[(x + C, y + C) for x, y in r] for r in rings_for(g)] for name
 
 # clearance checks (fail loudly if anything touches)
 assert lettering.distance(numbers) > 0.25, "lettering too close to numbers"
-assert lettering.distance(plane) > 0.25, "lettering too close to plane"
-assert Point(0, 0).within(plane.buffer(-0.25)), "shaft hole not inside the plane body"
+assert lettering.distance(plane) > 0.25, "lettering too close to laser scene"
+assert Point(0, 0).within(plane.buffer(-0.25)), "shaft hole not inside the laser head"
 assert numbers.distance(Point(0, 0).buffer(RING_R).exterior) > 0.12, "numbers touch ring"
 assert lettering.distance(Point(0, 0).buffer(RING_R).exterior) > 0.12, "lettering touches ring"
 assert slots.distance(numbers) > 0.2
+assert plane.distance(Point(0, 0).buffer(RING_R).exterior) > 0.4, "laser scene touches ring"
 
 # ---- DXF -----------------------------------------------------------------
 doc = ezdxf.new("R2010", setup=True)

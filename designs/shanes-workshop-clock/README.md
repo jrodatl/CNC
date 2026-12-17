@@ -4,7 +4,8 @@
 
 **What you are making:** an 18-inch-wide clock whose outer edge is cut like a carbide-tipped
 table saw blade (40 teeth). **SHANE'S** arcs across the top, **WORKSHOP** across the bottom,
-and a hand plane sits in the middle with the clock motor going through its body. The numbers
+and a laser-cutting scene sits in the middle (laser head on a gantry rail, beam cutting a metal
+plate, sparks flying), with the clock motor going through the laser head. The numbers
 **12, 3, 6 and 9** sit in the outer band, plus four "expansion slots" like a real saw blade.
 
 **Machine time:** about 60–90 minutes on the CAMaster SR-44.
@@ -34,7 +35,7 @@ Layers in the file (they match the toolpaths below):
 
 1. `1_VCARVE_LETTERING` — SHANE'S / WORKSHOP
 2. `2_VCARVE_NUMBERS` — 12, 3, 6, 9
-3. `3_VCARVE_PLANE` — the hand plane
+3. `3_VCARVE_LASER` — the laser-cutting scene
 4. `4_VCARVE_BLADE_SLOTS` — the four saw-blade slots
 5. `5_RING_GROOVE` — the ring between the numbers and the lettering
 6. `6_CENTER_HOLE` — 5/16" hole for the clock motor
@@ -68,13 +69,13 @@ Layers in the file (they match the toolpaths below):
 
 ## 5. Make the toolpaths
 
-### Toolpath 1 — All the carving (lettering, numbers, plane, slots)
+### Toolpath 1 — All the carving (lettering, numbers, laser scene, slots)
 1. Select everything on layers **1, 2, 3 and 4** (hold Shift).
 2. Click **VCarve / Engrave**.
 3. Settings:
    - **Start Depth:** `0`
    - **Flat Depth:** **check it** and enter `0.15`
-     *(The plane has wide areas. Without a flat depth the V-bit would try to dig almost an inch deep.)*
+     *(The laser head and plate have wide areas. Without a flat depth the V-bit would try to dig almost an inch deep.)*
    - **Tool:** click **Select** → **90° V-bit**
    - **Use Flat Area Clearance Tool:** **check it** → **Select** → **1/4" End Mill**
 4. Name it `1 Carving` and click **Calculate**.
@@ -119,7 +120,7 @@ Safe starting values for a CAMaster SR-44 in plywood or pine:
 ## 6. Check it before cutting
 
 1. Toolpaths panel → **Preview All Toolpaths**.
-2. You should see the lettering, numbers, plane and slots carved in, the ring, the center hole,
+2. You should see the lettering, numbers, laser scene and slots carved in, the ring, the center hole,
    and the saw-blade shape cut out with 8 small tabs.
 3. **File → Save As** → `shanes_workshop_clock.crv3d`.
 
@@ -153,12 +154,13 @@ Click **Save Toolpaths** (floppy-disk icon). Choose the **CAMaster** post proces
 2. **Paint-fill for a sharp look:** spray clear sealer over the face, paint all the carved
    areas dark (brown or black — getting paint on the face is fine), let it dry, then sand the
    face with 220 grit. The paint stays only in the carving, like the preview.
-3. Optional: paint just the saw teeth tips silver to look like carbide.
+3. Optional: paint just the saw teeth tips silver to look like carbide, and the laser beam and
+   sparks bright orange or red so they glow.
 4. Apply your finish (spray lacquer or poly).
 5. From the back, push the motor through the center hole, add the washer and nut on the front,
    press on the hands all pointing at 12, add a AA battery, and set the time.
 
 ---
 
-Want any changes — a different tool in the center (a thickness planer, router, or chisels),
+Want any changes — a different picture in the center,
 hour dots between the numbers, a different font, or a different size? Just ask.
